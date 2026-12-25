@@ -181,6 +181,14 @@ function runSafetyChecks(data, includeInactive) {
       c.findings = [];
     });
   }
+  // Treating "no medication records at all" as missing data, not as "no medicines"
+  if (data.medications.status === "ok" && !data.medications.items.length) {
+    checks.forEach(function (c) {
+      c.result = "unknown";
+      c.message = "No medication records were found. This does not mean you take no medicines, so this check could not run.";
+      c.findings = [];
+    });
+  }
   return checks;
 }
 

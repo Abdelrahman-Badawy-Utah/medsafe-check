@@ -84,6 +84,7 @@ function renderChecks() {
     '<div class="summary-icon" aria-hidden="true">' + (flags ? "!" : unknown ? "?" : "✓") + "</div>" +
     "<div><strong>" + (flags
       ? flags + " possible issue" + (flags > 1 ? "s" : "") + " to discuss with your pharmacist"
+      : unknown === checks.length ? "None of the checks could run because data was missing"
       : unknown ? "No issues found, but some checks could not run"
       : "No issues found by the three checks") + "</strong>" +
     "<span>" + (includeInactive ? "Checked active and stopped medications." : "Checked active medications only.") +
@@ -117,7 +118,7 @@ function renderRecord(data) {
   fillList("meds", data.medications, meds, function (m) {
     var active = isActiveMedication(m);
     return { text: medicationName(m), tag: active ? "Active" : capitalize(m.status || "unknown"), tagClass: active ? "tag-active" : "tag-muted", sub: m.authoredOn ? "Prescribed " + m.authoredOn.slice(0, 10) : "" };
-  }, "No medication records were found.");
+  }, "No medication records were found. This does not mean you take no medicines.");
 
   fillList("allergies", data.allergies, data.allergies.items, function (a) {
     var critical = a.criticality === "high";
