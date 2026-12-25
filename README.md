@@ -1,5 +1,5 @@
 # MedSafe Check
-
+![How MedSafe Check works](docs/medsafe-check-diagram.png)
 A patient-facing **SMART on FHIR** app that reads a patient's medications, allergies, conditions and kidney lab results, then runs three medication safety checks and explains what to ask a pharmacist or doctor.
 
 Built by Abdelrahman (Abdul) Badawy, clinical pharmacist and Biomedical Informatics master's student, University of Utah, for the **HL7 Break the Code Fall 2026 credential**.
