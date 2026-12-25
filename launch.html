@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Signing in | MedSafe Check</title>
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+</head>
+<body>
+  <main class="center-screen">
+    <div class="status-card">
+      <div class="spinner" aria-hidden="true"></div>
+      <h1>Connecting to your health record</h1>
+      <p class="muted">You are being sent to the SMART sandbox to sign in as a test patient. After you approve access, you will come back here.</p>
+      <p id="launch-error" class="error-text" hidden></p>
+    </div>
+  </main>
+
+  <script>
+    // Choosing the launch type for the SMART Health IT sandbox.
+    // The first value, 3, means "patient standalone launch": the patient
+    // opens the app directly and picks who they are while signing in.
+    var launchOptions = [
+      3, "", "", "AUTO",
+      0, 0, 0,
+      "", "", "", "", "", "", "",
+      0, 1, ""
+    ];
+
+    // Building the FHIR server base URL (iss). The sandbox reads the launch
+    // options from the "sim" part of the address, encoded as base64url.
+    var sandboxIss = "https://launch.smarthealthit.org/v/r4/sim/"
+      + btoa(JSON.stringify(launchOptions)).replace(/=+$/g, "").replace(/\+/g, "-").replace(/\//g, "_")
+      + "/fhir";
+
+    // Starting SMART authorization. fhirclient reads the server's
+    // .well-known/smart-configuration, then redirects the browser to its
+    // authorization endpoint.
+    FHIR.oauth2.authorize({
+      // Public app identifier. It is not a secret and not a token.
+      clientId: "medsafe_check",
+      // Asking only for what the safety checks need, all read-only.
+      scope: [
+        "launch/patient",
+        "openid",
+        "fhirUser",
+        "patient/Patient.read",
+        "patient/MedicationRequest.read",
+        "patient/AllergyIntolerance.read",
+        "patient/Condition.read",
+        "patient/Observation.read"
+      ].join(" "),
+      // Returning to index.html after sign-in. Must match the registered URL.
+      redirectUri: "index.html",
+      iss: sandboxIss
+    }).catch(function (error) {
+      var box = document.getElementById("launch-error");
+      box.hidden = false;
+      box.textContent = "Could not start sign-in: " + (error.message || error);
+    });
+  </script>
+</body>
+</html>

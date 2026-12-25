@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MedSafe Check | Medication safety review</title>
+  <meta name="description" content="A patient-facing SMART on FHIR app that checks your medications against your allergies, conditions and kidney function.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="./" aria-label="MedSafe Check home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+        </span>
+        <span class="brand-name">MedSafe Check</span>
+      </a>
+      <button id="sign-out" class="btn btn-ghost" type="button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- Landing view, shown before sign-in -->
+    <section id="view-landing" class="view" hidden>
+      <div class="hero">
+        <span class="eyebrow">SMART on FHIR · Patient app</span>
+        <h1>Know what to ask about your medicines.</h1>
+        <p class="lead">MedSafe Check reads your medications, allergies, conditions and kidney lab results from your health record, then flags possible safety issues to discuss with your pharmacist or doctor.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="./launch.html">Sign in with your health record</a>
+          <a class="btn btn-ghost" href="./health.html">Health check</a>
+        </div>
+        <p class="fine-print">Uses synthetic test patients from the SMART Health IT sandbox. Not medical advice.</p>
+      </div>
+
+      <ol class="steps">
+        <li class="step">
+          <span class="step-num">1</span>
+          <h3>Sign in securely</h3>
+          <p>You sign in on the sandbox's own page and approve read-only access. The app never sees a password.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">2</span>
+          <h3>We read your record</h3>
+          <p>Medications, allergies, conditions and kidney function results, for your record only.</p>
+        </li>
+        <li class="step">
+          <span class="step-num">3</span>
+          <h3>Three safety checks</h3>
+          <p>Allergy conflicts, NSAID pain relievers with certain conditions, and metformin with low kidney function.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Loading view, shown while reading the record -->
+    <section id="view-loading" class="view center-screen" hidden>
+      <div class="status-card">
+        <div class="spinner" aria-hidden="true"></div>
+        <h2>Reading your health record</h2>
+        <p class="muted">Completing sign-in and requesting your data from the FHIR server.</p>
+      </div>
+    </section>
+
+    <!-- Error view -->
+    <section id="view-error" class="view center-screen" hidden>
+      <div class="status-card">
+        <h2>Something went wrong</h2>
+        <p id="error-message" class="error-text"></p>
+        <a class="btn btn-primary" href="./launch.html">Try signing in again</a>
+      </div>
+    </section>
+
+    <!-- App view, shown after sign-in -->
+    <section id="view-app" class="view" hidden>
+      <div class="patient-card">
+        <div class="avatar" id="patient-initials" aria-hidden="true"></div>
+        <div class="patient-info">
+          <span class="label">Signed in as test patient</span>
+          <h1 id="patient-name"></h1>
+          <p id="patient-meta" class="muted"></p>
+        </div>
+      </div>
+
+      <div id="summary" class="summary" role="status"></div>
+
+      <div class="section-head">
+        <div>
+          <h2>Safety checks</h2>
+          <p class="muted">Each check shows what it found and the record it was based on.</p>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="include-inactive">
+          <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          <span>Also check stopped medications</span>
+        </label>
+      </div>
+      <div id="checks" class="checks"></div>
+
+      <div class="notice">
+        <strong>This is not medical advice.</strong> MedSafe Check only knows what is recorded in this health record, and it uses three simple rules. Never stop or change a medicine on your own. Bring any flag to your pharmacist or doctor.
+      </div>
+
+      <div class="section-head">
+        <div>
+          <h2>What we read from your record</h2>
+          <p class="muted">The data the checks used. Missing records are shown as missing, not as "none".</p>
+        </div>
+      </div>
+      <div class="data-grid">
+        <article class="data-card">
+          <header><h3>Medications</h3><span id="count-meds" class="count"></span></header>
+          <ul id="list-meds" class="data-list"></ul>
+        </article>
+        <article class="data-card">
+          <header><h3>Allergies</h3><span id="count-allergies" class="count"></span></header>
+          <ul id="list-allergies" class="data-list"></ul>
+        </article>
+        <article class="data-card">
+          <header><h3>Active conditions</h3><span id="count-conditions" class="count"></span></header>
+          <ul id="list-conditions" class="data-list"></ul>
+        </article>
+        <article class="data-card">
+          <header><h3>Kidney function (eGFR)</h3><span id="count-labs" class="count"></span></header>
+          <ul id="list-labs" class="data-list"></ul>
+        </article>
+      </div>
+
+      <details class="connection">
+        <summary>How this app connected (SMART on FHIR details)</summary>
+        <dl id="connection-details" class="kv"></dl>
+        <p class="muted small">The access token itself is never displayed. fhirclient keeps it in this browser tab's session storage, and signing out clears it.</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <p>MedSafe Check · Built for the HL7 Break the Code Fall 2026 credential · Synthetic data only</p>
+  </footer>
+
+  <script src="js/fhir-data.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
